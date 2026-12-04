@@ -49,15 +49,16 @@ jobs:
           fi
           echo '=== neoform artifacts ==='
           ls -1 "$HOME/.gradle/caches/neoformruntime/artifacts/" 2>/dev/null | head -20
-          W=""
-          for f in $(find "$HOME/.gradle" -name '*.jar' 2>/dev/null); do
-            if unzip -l "$f" 2>/dev/null | grep -q 'net/minecraft/world/entity/vehicle/AbstractMinecart.class'; then W="$f"; echo "WORLD_JAR=$f"; break; fi
-          done
-          if [ -n "$W" ]; then
-            echo '=== minecart entity classes ==='
-            unzip -l "$W" | grep -i 'entity/vehicle' | awk '{print $4}' | head -40
-            echo '=== AbstractMinecart ==='
-            javap -p -classpath "$W" net.minecraft.world.entity.vehicle.AbstractMinecart 2>&1 | head -70
+          S="$HOME/.gradle/caches/neoformruntime/artifacts/minecraft_26.1.2_server.jar"
+          if [ -f "$S" ]; then
+            echo '=== vehicle classes ==='
+            unzip -l "$S" | grep -i 'entity/vehicle' | awk '{print $4}' | head -40
+            echo '=== javap minecart-ish ==='
+            for c in $(unzip -l "$S" | awk '{print $4}' | grep -i 'Minecart.class$' | head -6); do
+              cls=$(echo "$c" | sed 's#/#.#g; s#.class$##')
+              echo "--- $cls"
+              javap -p -classpath "$S" "$cls" 2>&1 | grep -i 'health\|damage\|class ' | head -12
+            done
           fi
 
       - name: Collect jars

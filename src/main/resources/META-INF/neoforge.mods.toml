@@ -4,12 +4,13 @@ license = "MIT"
 
 [[mods]]
 modId = "crosshair_healthbar"
-version = "1.1.0"
+version = "2.0.0"
 displayName = "Crosshair Healthbar"
 authors = "req32-11"
 description = '''
-Shows a health bar for the living entity under your crosshair.
-Blocks never show a bar; only real living entities (mobs, villagers, animals, bosses) do.
+A polished crosshair health bar. Blocks never show a bar; living entities do,
+and non-living entities with health (minecarts etc.) can be enabled too.
+Press Right Shift in game for the settings panel (bar / name / value / shield toggles).
 '''
 
 [[dependencies.crosshair_healthbar]]

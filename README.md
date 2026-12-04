@@ -1,0 +1,80 @@
+# Crosshair Healthbar
+
+准星血条 —— 瞄准生物时在准星下方显示血条。方块永远不显示血条。
+
+- **只对实体生效**：判定用原版 `Minecraft#crosshairPickEntity`，瞄方块时它是 `null`，所以“方块不显示”是天然成立的。
+- **生物全显示**：末影龙、BOSS、敌对生物、村民、动物、盔甲架（`LivingEntity`）都在内。
+- **非生物实体可选**：矿车这类没有 `LivingEntity` 但内部有血量/损伤的实体，通过反射解析，开关是 `showNonLiving`。
+- **可扩展**：`HealthApi.register(...)` 允许第三方为任意实体提供血量来源。
+
+## 游戏内设置
+
+进游戏按 **右 Shift** 打开设置面板（不暂停游戏，直接叠在 HUD 上）：
+
+| 按键 | 作用 |
+| --- | --- |
+| `↑` `↓` | 选择条目 |
+| `←` `→` / `Enter` / `Space` | 切换开关，或循环调整数值 |
+| `R` | 恢复默认 |
+| `右 Shift` | 关闭面板 |
+
+可调项：总开关、血条、名称、数值、吸收护盾、非生物实体、最大距离、血条宽度、血条高度、竖直偏移、平滑动画、受伤残影。
+
+## 配置文件
+
+首次改设置后会生成 `config/crosshair_healthbar.json`：
+
+```json
+{
+  "enabled": true,
+  "showBar": true,
+  "showName": true,
+  "showValue": true,
+  "showAbsorption": true,
+  "showNonLiving": true,
+  "maxDistance": 32.0,
+  "barWidth": 110,
+  "barHeight": 7,
+  "offsetY": -44,
+  "smooth": true,
+  "damageGhost": true,
+  "debug": false
+}
+```
+
+缺失字段自动回落到默认值，升级版本不用删配置。`debug` 打开后血条下方会显示目标类名和解析出的血量，用来确认某个实体（比如矿车）有没有被正确识别。
+
+## 给其他模组用的接口
+
+```java
+import com.req32.crosshairhealthbar.client.HealthApi;
+import com.req32.crosshairhealthbar.client.HealthInfo;
+
+HealthApi.register(entity -> {
+    if (entity instanceof MyRobot robot) {
+        return new HealthInfo(
+                robot.getEnergy(),
+                robot.getMaxEnergy(),
+                0.0F,
+                entity.getDisplayName(),
+                false); // false = 非生物，会受 showNonLiving 开关约束
+    }
+    return null; // 不认识就交给下一个解析器
+});
+```
+
+解析顺序：`LivingEntity` 内置 → 自定义解析器（按注册顺序）→ 反射兜底（`getHealth` / `getMaxHealth` / `getDamage` 或同名字段）。
+
+## 构建
+
+NeoForge `26.1.2` / Java 25 工具链，Gradle 8.14.3。
+
+```bash
+./gradlew build
+```
+
+产物在 `build/libs/`。仓库自带 GitHub Actions 工作流（`workflow_dispatch` + push），也可以在 Actions 页手动跑。
+
+## License
+
+MIT

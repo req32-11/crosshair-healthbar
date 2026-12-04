@@ -25,6 +25,27 @@ jobs:
           chmod +x gradlew
           ./gradlew build --no-daemon --stacktrace
 
+      - name: API probe
+        if: always()
+        run: |
+          JAR=""
+          for f in $(find "$HOME/.gradle" "$PWD/build" "$PWD/.gradle" -name '*.jar' 2>/dev/null); do
+            if unzip -l "$f" 2>/dev/null | grep -q 'net/minecraft/client/KeyMapping.class'; then JAR="$f"; echo "MC_JAR=$f"; break; fi
+          done
+          echo "JAR=$JAR"
+          if [ -n "$JAR" ]; then
+            echo '=== minecart classes ==='
+            unzip -l "$JAR" | grep -i 'minecart' | awk '{print $4}' | head -30
+            echo '=== KeyMapping ==='
+            javap -p -classpath "$JAR" net.minecraft.client.KeyMapping 2>&1 | head -60
+            echo '=== KeyMapping$Category ==='
+            javap -p -classpath "$JAR" 'net.minecraft.client.KeyMapping$Category' 2>&1 | head -40
+            echo '=== Screen ==='
+            javap -p -classpath "$JAR" net.minecraft.client.gui.screens.Screen 2>&1 | head -90
+            echo '=== Button ==='
+            javap -p -classpath "$JAR" net.minecraft.client.gui.components.Button 2>&1 | head -50
+          fi
+
       - name: Collect jars
         if: always()
         uses: actions/upload-artifact@v4

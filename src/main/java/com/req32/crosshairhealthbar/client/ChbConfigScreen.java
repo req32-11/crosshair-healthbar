@@ -27,11 +27,13 @@ public class ChbConfigScreen extends Screen {
 
     private static final String[] CELL_NAMES = {
             "总开关", "血条", "名称", "数值", "吸收护盾",
-            "生物", "非生物实体", "全部实体（生物+实体）", "平滑动画", "受伤残影",
-            "最大距离", "血条宽度", "血条高度", "竖直偏移", "调试信息"
+            "生物", "非生物实体", "全部实体（生物+实体）", "玩家血条", "玩家护甲",
+            "平滑动画", "受伤残影", "最大距离", "血条宽度", "血条高度", "竖直偏移", "调试信息"
     };
 
     private static final int CELL_ALL = 7;
+    private static final int CELL_PLAYER_BAR = 8;
+    private static final int CELL_PLAYER_ARMOR = 9;
 
     private final Button[] cells = new Button[CELL_NAMES.length];
     private Button resetButton;
@@ -48,21 +50,23 @@ public class ChbConfigScreen extends Screen {
         int gridW = COLS * btnW + (COLS - 1) * GAP;
         int left = (this.width - gridW) / 2;
         int top = 50;
+        int rows = (CELL_NAMES.length + COLS - 1) / COLS;
+        // 行数多了，小窗口下压缩行高，保证整块网格 + 底部按钮都在屏幕内
+        int btnH = Math.min(BTN_H, Math.max(12, (this.height - top - 56 - (rows - 1) * GAP) / rows));
 
         for (int i = 0; i < CELL_NAMES.length; i++) {
             final int index = i;
             int col = i % COLS;
             int row = i / COLS;
             int x = left + col * (btnW + GAP);
-            int y = top + row * (BTN_H + GAP);
+            int y = top + row * (btnH + GAP);
             cells[i] = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
                 clickCell(index);
                 refreshLabels();
-            }).bounds(x, y, btnW, BTN_H).build());
+            }).bounds(x, y, btnW, btnH).build());
         }
 
-        int rows = (CELL_NAMES.length + COLS - 1) / COLS;
-        int bottomY = Math.min(this.height - BTN_H - 26, top + rows * (BTN_H + GAP) + 14);
+        int bottomY = Math.min(this.height - BTN_H - 26, top + rows * (btnH + GAP) + 10);
         int halfW = (gridW - GAP) / 2;
 
         resetButton = this.addRenderableWidget(Button.builder(Component.literal("恢复默认"),
@@ -117,12 +121,14 @@ public class ChbConfigScreen extends Screen {
             case 5 -> "生物：" + onOff(cfg.showLiving);
             case 6 -> "非生物实体：" + onOff(cfg.showNonLiving);
             case CELL_ALL -> "全部实体（生物+实体）：" + onOff(cfg.showLiving && cfg.showNonLiving);
-            case 8 -> "平滑动画：" + onOff(cfg.smooth);
-            case 9 -> "受伤残影：" + onOff(cfg.damageGhost);
-            case 10 -> "最大距离：" + (int) cfg.maxDistance + " 格";
-            case 11 -> "血条宽度：" + cfg.barWidth + " px";
-            case 12 -> "血条高度：" + cfg.barHeight + " px";
-            case 13 -> "竖直偏移：" + (cfg.offsetY > 0 ? "+" : "") + cfg.offsetY + " px";
+            case CELL_PLAYER_BAR -> "玩家血条：" + onOff(cfg.showPlayerBar);
+            case CELL_PLAYER_ARMOR -> "玩家护甲：" + onOff(cfg.showPlayerArmor);
+            case 10 -> "平滑动画：" + onOff(cfg.smooth);
+            case 11 -> "受伤残影：" + onOff(cfg.damageGhost);
+            case 12 -> "最大距离：" + (int) cfg.maxDistance + " 格";
+            case 13 -> "血条宽度：" + cfg.barWidth + " px";
+            case 14 -> "血条高度：" + cfg.barHeight + " px";
+            case 15 -> "竖直偏移：" + (cfg.offsetY > 0 ? "+" : "") + cfg.offsetY + " px";
             default -> "调试信息：" + onOff(cfg.debug);
         };
     }
@@ -143,12 +149,14 @@ public class ChbConfigScreen extends Screen {
                 cfg.showLiving = !all;
                 cfg.showNonLiving = !all;
             }
-            case 8 -> cfg.smooth = !cfg.smooth;
-            case 9 -> cfg.damageGhost = !cfg.damageGhost;
-            case 10 -> cfg.maxDistance = nextDouble(DISTANCES, cfg.maxDistance);
-            case 11 -> cfg.barWidth = nextInt(WIDTHS, cfg.barWidth);
-            case 12 -> cfg.barHeight = nextInt(HEIGHTS, cfg.barHeight);
-            case 13 -> cfg.offsetY = nextInt(OFFSETS, cfg.offsetY);
+            case CELL_PLAYER_BAR -> cfg.showPlayerBar = !cfg.showPlayerBar;
+            case CELL_PLAYER_ARMOR -> cfg.showPlayerArmor = !cfg.showPlayerArmor;
+            case 10 -> cfg.smooth = !cfg.smooth;
+            case 11 -> cfg.damageGhost = !cfg.damageGhost;
+            case 12 -> cfg.maxDistance = nextDouble(DISTANCES, cfg.maxDistance);
+            case 13 -> cfg.barWidth = nextInt(WIDTHS, cfg.barWidth);
+            case 14 -> cfg.barHeight = nextInt(HEIGHTS, cfg.barHeight);
+            case 15 -> cfg.offsetY = nextInt(OFFSETS, cfg.offsetY);
             default -> cfg.debug = !cfg.debug;
         }
         HudRenderer.invalidate();

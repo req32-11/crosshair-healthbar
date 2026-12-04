@@ -5,6 +5,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 import java.lang.ref.WeakReference;
 
@@ -63,10 +64,18 @@ public final class HudRenderer {
         if (hasAbsorption) {
             drawAbsorption(g, x, y - (cfg.showBar ? 7 : 0), bw, safeRatio(info.absorption(), info.maxHealth()));
         }
+        boolean isPlayer = target instanceof Player;
+        boolean showArmor = isPlayer && cfg.showPlayerArmor;
+
         if (cfg.showName) {
             Component name = info.name();
             int ny = y - (hasAbsorption ? 20 : 13);
             g.text(font, name, cx - font.width(name) / 2, ny, 0xFFFFFFFF, true);
+            if (showArmor) {
+                drawArmor(g, font, cx, ny - 11, HealthApi.armorOf(target));
+            }
+        } else if (showArmor) {
+            drawArmor(g, font, cx, y - (hasAbsorption ? 20 : 13), HealthApi.armorOf(target));
         }
         if (cfg.debug) {
             String dbg = target.getClass().getSimpleName() + "  " + info.health() + "/" + info.maxHealth()
@@ -147,6 +156,15 @@ public final class HudRenderer {
             }
             g.fill(x, y, x + filled, y + 1, 0x66FFFFFF);
         }
+    }
+
+    /** 玩家专属：在名字上方画一行“护甲 N”，没有护甲时按用户要求直接不画 */
+    private static void drawArmor(GuiGraphicsExtractor g, Font font, int cx, int y, int armor) {
+        if (armor <= 0) {
+            return;
+        }
+        String text = "护甲 " + armor;
+        g.text(font, Component.literal(text), cx - font.width(text) / 2, y, 0xFF9FC7FF, true);
     }
 
     /** 上限为 0 或数据异常时给 0，避免 NaN 传到画刷里 */

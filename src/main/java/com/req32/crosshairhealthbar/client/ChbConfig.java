@@ -37,6 +37,10 @@ public final class ChbConfig {
     public boolean showLiving = true;
     /** 显示非生物实体（矿车等） */
     public boolean showNonLiving = true;
+    /** 准星指向玩家时，是否显示该玩家的血条 */
+    public boolean showPlayerBar = true;
+    /** 准星指向玩家时，是否显示该玩家的护甲值 */
+    public boolean showPlayerArmor = true;
 
     /** 超过这个距离（格）不显示 */
     public double maxDistance = 32.0D;
@@ -95,6 +99,8 @@ public final class ChbConfig {
             cfg.showAbsorption = getBool(obj, "showAbsorption", cfg.showAbsorption);
             cfg.showLiving = getBool(obj, "showLiving", cfg.showLiving);
             cfg.showNonLiving = getBool(obj, "showNonLiving", cfg.showNonLiving);
+            cfg.showPlayerBar = getBool(obj, "showPlayerBar", cfg.showPlayerBar);
+            cfg.showPlayerArmor = getBool(obj, "showPlayerArmor", cfg.showPlayerArmor);
             cfg.smooth = getBool(obj, "smooth", cfg.smooth);
             cfg.damageGhost = getBool(obj, "damageGhost", cfg.damageGhost);
             cfg.debug = getBool(obj, "debug", cfg.debug);

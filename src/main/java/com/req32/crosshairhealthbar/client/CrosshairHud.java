@@ -4,6 +4,7 @@ import com.req32.crosshairhealthbar.CrosshairHealthbar;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -42,7 +43,13 @@ public final class CrosshairHud {
         if (info == null) {
             return;
         }
-        if (info.living() ? !cfg.showLiving : !cfg.showNonLiving) {
+        // 玩家有自己独立的开关：指向别的玩家时，不受“生物”总开关以外的规则影响
+        boolean isPlayer = target instanceof Player;
+        if (isPlayer) {
+            if (!cfg.showPlayerBar) {
+                return;
+            }
+        } else if (info.living() ? !cfg.showLiving : !cfg.showNonLiving) {
             return;
         }
         if (mc.player.distanceTo(target) > cfg.maxDistance) {

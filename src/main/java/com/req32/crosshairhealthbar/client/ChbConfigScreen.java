@@ -37,7 +37,10 @@ public class ChbConfigScreen extends Screen {
 
     private final Button[] cells = new Button[CELL_NAMES.length];
     private Button resetButton;
+    private Button saveButton;
     private Button doneButton;
+    /** 上次点“保存”的时间，用来在底部显示几秒“已保存”提示 */
+    private long savedAt = 0L;
 
     public ChbConfigScreen() {
         super(Component.literal("准星血条 · 设置"));
@@ -67,16 +70,23 @@ public class ChbConfigScreen extends Screen {
         }
 
         int bottomY = Math.min(this.height - BTN_H - 26, top + rows * (btnH + GAP) + 10);
-        int halfW = (gridW - GAP) / 2;
+        int thirdW = (gridW - GAP * 2) / 3;
 
         resetButton = this.addRenderableWidget(Button.builder(Component.literal("恢复默认"),
                 b -> {
                     ChbConfig.reset();
                     refreshLabels();
-                }).bounds(left, bottomY, halfW, BTN_H).build());
+                    savedAt = System.currentTimeMillis();
+                }).bounds(left, bottomY, thirdW, BTN_H).build());
+
+        saveButton = this.addRenderableWidget(Button.builder(Component.literal("保存"),
+                b -> {
+                    ChbConfig.get().save();
+                    savedAt = System.currentTimeMillis();
+                }).bounds(left + thirdW + GAP, bottomY, thirdW, BTN_H).build());
 
         doneButton = this.addRenderableWidget(Button.builder(Component.literal("完成"),
-                b -> this.onClose()).bounds(left + halfW + GAP, bottomY, halfW, BTN_H).build());
+                b -> this.onClose()).bounds(left + thirdW * 2 + GAP * 2, bottomY, thirdW, BTN_H).build());
 
         refreshLabels();
     }
@@ -86,9 +96,16 @@ public class ChbConfigScreen extends Screen {
         // 先让原版画背景与所有按钮，再补标题和提示
         super.extractRenderState(g, mouseX, mouseY, partialTick);
         g.text(this.font, this.title, (this.width - this.font.width(this.title)) / 2, 22, 0xFFFFFFFF, true);
-        String hint = "点按钮切换；快捷键可在 选项 → 控制 → 按键绑定 中修改";
+        String hint = "点按钮切换；按“保存”写入 config/crosshair_healthbar.json；快捷键可在 选项 → 控制 → 按键绑定 中修改";
         g.text(this.font, Component.literal(hint), (this.width - this.font.width(hint)) / 2,
                 this.height - 20, 0xFF9AA3B2, false);
+
+        // 保存成功后在底部上方闪两秒绿字，明确告诉你“记忆已经写进硬盘了”
+        if (System.currentTimeMillis() - savedAt < 2000L) {
+            String ok = "✔ 配置已保存，重开游戏也不会丢";
+            g.text(this.font, Component.literal(ok), (this.width - this.font.width(ok)) / 2,
+                    this.height - 34, 0xFF7FE3A8, true);
+        }
     }
 
     @Override
@@ -98,6 +115,8 @@ public class ChbConfigScreen extends Screen {
 
     @Override
     public void onClose() {
+        // 关界面时再兜一次：就算某个改动没触发保存，退出前也会落盘
+        ChbConfig.get().save();
         HudRenderer.invalidate();
         super.onClose();
     }

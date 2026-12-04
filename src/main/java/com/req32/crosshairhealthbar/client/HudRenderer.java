@@ -6,13 +6,16 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 
+import java.lang.ref.WeakReference;
+
 /**
  * 血条绘制。只用到 GuiGraphicsExtractor#fill / #text 两个原语，
  * 靠分层矩形和分段渐变堆出“面板感”，不依赖任何渲染管线 API。
  */
 public final class HudRenderer {
 
-    private static Entity lastTarget;
+    /** 只弱引用上一帧的目标：怪物死后不会被这条静态字段拖着不放（避免实体对象永不回收） */
+    private static WeakReference<Entity> lastTarget = new WeakReference<>(null);
     private static float shownRatio = 1.0F;
     private static float ghostRatio = 1.0F;
     private static long lastNanos = System.nanoTime();
@@ -33,8 +36,8 @@ public final class HudRenderer {
         float dt = Math.min(0.25F, (now - lastNanos) / 1_000_000_000.0F);
         lastNanos = now;
 
-        if (lastTarget != target) {
-            lastTarget = target;
+        if (lastTarget.get() != target) {
+            lastTarget = new WeakReference<>(target);
             shownRatio = ratio;
             ghostRatio = ratio;
         }
@@ -58,7 +61,7 @@ public final class HudRenderer {
             drawBar(g, x, y, bw, bh, shownRatio, ghostRatio, cfg.damageGhost);
         }
         if (hasAbsorption) {
-            drawAbsorption(g, x, y - (cfg.showBar ? 7 : 0), bw, clamp(info.absorption() / info.maxHealth()));
+            drawAbsorption(g, x, y - (cfg.showBar ? 7 : 0), bw, safeRatio(info.absorption(), info.maxHealth()));
         }
         if (cfg.showName) {
             Component name = info.name();
@@ -80,7 +83,7 @@ public final class HudRenderer {
 
     /** 忘掉上一帧的目标，避免切目标时血条从错误的比例滑过来 */
     public static void invalidate() {
-        lastTarget = null;
+        lastTarget = new WeakReference<>(null);
         lastNanos = System.nanoTime();
     }
 
@@ -144,6 +147,14 @@ public final class HudRenderer {
             }
             g.fill(x, y, x + filled, y + 1, 0x66FFFFFF);
         }
+    }
+
+    /** 上限为 0 或数据异常时给 0，避免 NaN 传到画刷里 */
+    private static float safeRatio(float value, float max) {
+        if (max <= 0.0F || !Float.isFinite(value) || !Float.isFinite(max)) {
+            return 0.0F;
+        }
+        return clamp(value / max);
     }
 
     private static float clamp(float v) {

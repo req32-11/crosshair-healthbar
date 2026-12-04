@@ -23,8 +23,14 @@ final class ReflectiveHealthResolver implements HealthApi.Resolver {
 
     private static final Map<Class<?>, Probe> CACHE = new ConcurrentHashMap<>();
 
-    private record Probe(Method health, Method maxHealth, Method damage, Field healthField, Field maxField) {
-        static final Probe EMPTY = new Probe(null, null, null, null, null);
+    private record Probe(Method health, Method maxHealth, Method damage,
+                         Field healthField, Field maxField, Field damageField) {
+        static final Probe EMPTY = new Probe(null, null, null, null, null, null);
+
+        boolean isEmpty() {
+            return health == null && maxHealth == null && damage == null
+                    && healthField == null && maxField == null && damageField == null;
+        }
     }
 
     @Override
@@ -42,7 +48,7 @@ final class ReflectiveHealthResolver implements HealthApi.Resolver {
         }
 
         // 只有“损伤累计”时，按原版矿车的 40 点上限反推
-        Float damage = call(probe.damage(), entity);
+        Float damage = read(probe.damage(), probe.damageField(), entity);
         if (damage != null) {
             float hp = Math.max(0.0F, CART_MAX_DAMAGE - damage);
             return new HealthInfo(hp, CART_MAX_DAMAGE, 0.0F, entity.getDisplayName(), false);
@@ -60,6 +66,7 @@ final class ReflectiveHealthResolver implements HealthApi.Resolver {
         Method damage = null;
         Field healthField = null;
         Field maxField = null;
+        Field damageField = null;
 
         for (Class<?> c = type; c != null && c != Entity.class; c = c.getSuperclass()) {
             for (Method m : safeMethods(c)) {
@@ -81,14 +88,14 @@ final class ReflectiveHealthResolver implements HealthApi.Resolver {
                     healthField = accessible(f);
                 } else if (maxField == null && (name.equals("maxHealth") || name.equals("MAX_HEALTH"))) {
                     maxField = accessible(f);
+                } else if (damageField == null && (name.equals("damage") || name.equals("damageValue"))) {
+                    damageField = accessible(f);
                 }
             }
         }
 
-        if (health == null && maxHealth == null && damage == null && healthField == null && maxField == null) {
-            return Probe.EMPTY;
-        }
-        return new Probe(health, maxHealth, damage, healthField, maxField);
+        Probe result = new Probe(health, maxHealth, damage, healthField, maxField, damageField);
+        return result.isEmpty() ? Probe.EMPTY : result;
     }
 
     private static Method[] safeMethods(Class<?> c) {

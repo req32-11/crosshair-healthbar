@@ -32,7 +32,8 @@ public final class CrosshairHud {
             return;
         }
         ChbConfig cfg = ChbConfig.get();
-        if (!cfg.enabled || mc.screen != null) {
+        // F1 隐藏 HUD、打开任意界面时都不画，别跟原版 UI 抢屏幕
+        if (!cfg.enabled || mc.screen != null || mc.options.hideGui) {
             return;
         }
 
@@ -58,7 +59,7 @@ public final class CrosshairHud {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null) {
+        if (mc.player == null || mc.screen != null || mc.options.hideGui) {
             return;
         }
         // matches() 用的是当前绑定键，玩家改键后自动跟随

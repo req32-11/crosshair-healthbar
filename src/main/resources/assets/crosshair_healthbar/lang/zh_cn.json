@@ -1,4 +1,5 @@
 {
   "key.crosshair_healthbar.settings": "打开准星血条设置",
-  "key.categories.crosshair_healthbar.main": "准星血条"
+  "chb.debug": "调试信息",
+  "key.category.crosshair_healthbar.main": "准星血条"
 }

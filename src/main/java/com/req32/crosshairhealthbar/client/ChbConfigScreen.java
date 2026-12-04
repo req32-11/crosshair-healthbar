@@ -28,7 +28,7 @@ public class ChbConfigScreen extends Screen {
     private static final String[] CELL_NAMES = {
             "总开关", "血条", "名称", "数值", "吸收护盾",
             "生物", "非生物实体", "全部实体（生物+实体）", "平滑动画", "受伤残影",
-            "最大距离", "血条宽度", "血条高度", "竖直偏移"
+            "最大距离", "血条宽度", "血条高度", "竖直偏移", "调试信息"
     };
 
     private static final int CELL_ALL = 7;
@@ -120,7 +120,8 @@ public class ChbConfigScreen extends Screen {
             case 10 -> "最大距离：" + (int) cfg.maxDistance + " 格";
             case 11 -> "血条宽度：" + cfg.barWidth + " px";
             case 12 -> "血条高度：" + cfg.barHeight + " px";
-            default -> "竖直偏移：" + (cfg.offsetY > 0 ? "+" : "") + cfg.offsetY + " px";
+            case 13 -> "竖直偏移：" + (cfg.offsetY > 0 ? "+" : "") + cfg.offsetY + " px";
+            default -> "调试信息：" + onOff(cfg.debug);
         };
     }
 
@@ -145,7 +146,8 @@ public class ChbConfigScreen extends Screen {
             case 10 -> cfg.maxDistance = nextDouble(DISTANCES, cfg.maxDistance);
             case 11 -> cfg.barWidth = nextInt(WIDTHS, cfg.barWidth);
             case 12 -> cfg.barHeight = nextInt(HEIGHTS, cfg.barHeight);
-            default -> cfg.offsetY = nextInt(OFFSETS, cfg.offsetY);
+            case 13 -> cfg.offsetY = nextInt(OFFSETS, cfg.offsetY);
+            default -> cfg.debug = !cfg.debug;
         }
         HudRenderer.invalidate();
         cfg.save();

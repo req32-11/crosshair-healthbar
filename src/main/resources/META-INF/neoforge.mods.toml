@@ -4,13 +4,15 @@ license = "MIT"
 
 [[mods]]
 modId = "crosshair_healthbar"
-version = "3.0.0"
+version = "3.1.0"
 displayName = "Crosshair Healthbar"
 authors = "req32-11"
 description = '''
 A polished crosshair health bar. Blocks never show a bar; living entities do,
 and non-living entities with health (minecarts etc.) can be enabled too.
-Press Right Shift in game for the settings panel (bar / name / value / shield toggles).
+Press Right Shift (rebindable in Options > Controls > Key Binds) to open the in-game
+settings screen: a 3x5 button grid for bar / name / value / shield, living and
+non-living entity filters, smooth animation, damage ghost, geometry, and a debug readout.
 '''
 
 [[dependencies.crosshair_healthbar]]

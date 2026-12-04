@@ -48,14 +48,20 @@ jobs:
             javap -p -classpath "$JAR" net.minecraft.client.gui.components.AbstractButton 2>&1 | head -30
           fi
           C="$HOME/.gradle/caches/neoformruntime/artifacts/minecraft_26.1.2_client.jar"
-          echo '=== GGE fill overloads ==='
-          javap -p -classpath "$C" net.minecraft.client.gui.GuiGraphicsExtractor 2>&1 | grep -i ' fill' | head -8
-          echo '=== GGE fill bytecode ==='
-          javap -c -p -classpath "$C" net.minecraft.client.gui.GuiGraphicsExtractor 2>&1 | awk '/public void fill\(/{f=1} f{print} f&&/^$/{c++; if(c>0) exit}' | head -60
-          echo '=== Category register bytecode ==='
-          javap -c -p -classpath "$C" 'net.minecraft.client.KeyMapping$Category' 2>&1 | head -60
-          echo '=== Category members ==='
-          javap -p -classpath "$C" 'net.minecraft.client.KeyMapping$Category' 2>&1 | head -20
+          C="$HOME/.gradle/caches/neoformruntime/artifacts/minecraft_26.1.2_client.jar"
+          echo '=== fill pipeline bytecode ==='
+          javap -c -p -classpath "$C" net.minecraft.client.gui.GuiGraphicsExtractor 2>&1 | awk '/public void fill\(com.mojang.blaze3d.pipeline.RenderPipeline, int, int, int, int, int\)/{f=1} f{print} f&&/^$/{exit}' | head -70
+          echo '=== Category label bytecode ==='
+          javap -c -p -classpath "$C" 'net.minecraft.client.KeyMapping$Category' 2>&1 | awk '/public net.minecraft.network.chat.Component label\(\)/{f=1} f{print} f&&/^$/{exit}' | head -40
+          echo '=== RegisterKeyMappingsEvent ==='
+          NF=""
+          for f in $(find "$HOME/.gradle" -name '*.jar' 2>/dev/null); do
+            if unzip -l "$f" 2>/dev/null | grep -q 'net/neoforged/neoforge/client/event/RegisterKeyMappingsEvent.class'; then NF="$f"; echo "NF_JAR=$f"; break; fi
+          done
+          if [ -n "$NF" ]; then
+            javap -p -classpath "$NF" net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent 2>&1 | head -20
+            javap -c -p -classpath "$NF" net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent 2>&1 | head -80
+          fi
 
       - name: Collect jars
         if: always()

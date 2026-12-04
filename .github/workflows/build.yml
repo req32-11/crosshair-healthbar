@@ -47,19 +47,15 @@ jobs:
             echo '=== AbstractButton ==='
             javap -p -classpath "$JAR" net.minecraft.client.gui.components.AbstractButton 2>&1 | head -30
           fi
-          echo '=== neoform artifacts ==='
-          ls -1 "$HOME/.gradle/caches/neoformruntime/artifacts/" 2>/dev/null | head -20
-          S="$HOME/.gradle/caches/neoformruntime/artifacts/minecraft_26.1.2_server.jar"
-          if [ -f "$S" ]; then
-            echo '=== vehicle classes ==='
-            unzip -l "$S" | grep -i 'entity/vehicle' | awk '{print $4}' | head -40
-            echo '=== javap minecart-ish ==='
-            for c in $(unzip -l "$S" | awk '{print $4}' | grep -i 'Minecart.class$' | head -6); do
-              cls=$(echo "$c" | sed 's#/#.#g; s#.class$##')
-              echo "--- $cls"
-              javap -p -classpath "$S" "$cls" 2>&1 | grep -i 'health\|damage\|class ' | head -12
-            done
-          fi
+          C="$HOME/.gradle/caches/neoformruntime/artifacts/minecraft_26.1.2_client.jar"
+          echo '=== GGE fill overloads ==='
+          javap -p -classpath "$C" net.minecraft.client.gui.GuiGraphicsExtractor 2>&1 | grep -i ' fill' | head -8
+          echo '=== GGE fill bytecode ==='
+          javap -c -p -classpath "$C" net.minecraft.client.gui.GuiGraphicsExtractor 2>&1 | awk '/public void fill\(/{f=1} f{print} f&&/^$/{c++; if(c>0) exit}' | head -60
+          echo '=== Category register bytecode ==='
+          javap -c -p -classpath "$C" 'net.minecraft.client.KeyMapping$Category' 2>&1 | head -60
+          echo '=== Category members ==='
+          javap -p -classpath "$C" 'net.minecraft.client.KeyMapping$Category' 2>&1 | head -20
 
       - name: Collect jars
         if: always()

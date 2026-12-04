@@ -7,9 +7,10 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 游戏内设置面板（不新开 Screen，直接画在 HUD 上，所以不会打架、也不受界面 API 变动影响）。
+ * 游戏内设置面板。不新开 Screen，直接叠在 HUD 上画，
+ * 所以不受界面 API 变动影响，也不会和原版界面抢焦点。
  *
- * 右 Shift 开关面板，↑↓ 选择，←→ 或 Enter/空格 切换，R 恢复默认。
+ * 右 Shift 开关，↑↓ 选择，←→ / Enter / 空格 切换，R 恢复默认。
  */
 public final class SettingsPanel {
 
@@ -19,11 +20,30 @@ public final class SettingsPanel {
     private static final int[] OFFSETS = {-80, -70, -60, -55, -50, -45, -40, -35, -30, -24, -18, -10};
 
     private static final String[] LABELS = {
-            "总开关", "血条", "名称", "数值", "吸收护盾", "非生物实体",
-            "最大距离", "血条宽度", "血条高度", "竖直偏移", "平滑动画", "受伤残影", "恢复默认"
+            "总开关",            // 0
+            "血条",              // 1
+            "名称",              // 2
+            "数值",              // 3
+            "吸收护盾",          // 4
+            "生物",              // 5  LivingEntity
+            "非生物实体",        // 6  矿车等
+            "全部实体（生物+实体）", // 7  两个一起开/关
+            "最大距离",          // 8
+            "血条宽度",          // 9
+            "血条高度",          // 10
+            "竖直偏移",          // 11
+            "平滑动画",          // 12
+            "受伤残影",          // 13
+            "恢复默认"           // 14
     };
 
-    private static final int ROW_RESET = 12;
+    private static final int ROW_LIVING = 5;
+    private static final int ROW_NON_LIVING = 6;
+    private static final int ROW_ALL = 7;
+    private static final int ROW_RESET = 14;
+
+    private static final int ROW_H = 13;
+    private static final int PANEL_W = 252;
 
     private static boolean open;
     private static int index;
@@ -67,17 +87,25 @@ public final class SettingsPanel {
             case 2 -> cfg.showName = !cfg.showName;
             case 3 -> cfg.showValue = !cfg.showValue;
             case 4 -> cfg.showAbsorption = !cfg.showAbsorption;
-            case 5 -> cfg.showNonLiving = !cfg.showNonLiving;
-            case 6 -> cfg.maxDistance = cycleDouble(DISTANCES, cfg.maxDistance, dir);
-            case 7 -> cfg.barWidth = cycleInt(WIDTHS, cfg.barWidth, dir);
-            case 8 -> cfg.barHeight = cycleInt(HEIGHTS, cfg.barHeight, dir);
-            case 9 -> cfg.offsetY = cycleInt(OFFSETS, cfg.offsetY, dir);
-            case 10 -> cfg.smooth = !cfg.smooth;
-            case 11 -> cfg.damageGhost = !cfg.damageGhost;
+            case ROW_LIVING -> cfg.showLiving = !cfg.showLiving;
+            case ROW_NON_LIVING -> cfg.showNonLiving = !cfg.showNonLiving;
+            case ROW_ALL -> {
+                // 一键：没全开就全开，已经全开就全关
+                boolean all = cfg.showLiving && cfg.showNonLiving;
+                cfg.showLiving = !all;
+                cfg.showNonLiving = !all;
+            }
+            case 8 -> cfg.maxDistance = cycleDouble(DISTANCES, cfg.maxDistance, dir);
+            case 9 -> cfg.barWidth = cycleInt(WIDTHS, cfg.barWidth, dir);
+            case 10 -> cfg.barHeight = cycleInt(HEIGHTS, cfg.barHeight, dir);
+            case 11 -> cfg.offsetY = cycleInt(OFFSETS, cfg.offsetY, dir);
+            case 12 -> cfg.smooth = !cfg.smooth;
+            case 13 -> cfg.damageGhost = !cfg.damageGhost;
             case ROW_RESET -> ChbConfig.reset();
             default -> {
             }
         }
+        HudRenderer.invalidate();
         ChbConfig.get().save();
     }
 
@@ -86,84 +114,82 @@ public final class SettingsPanel {
         int scrW = mc.getWindow().getGuiScaledWidth();
         int scrH = mc.getWindow().getGuiScaledHeight();
 
-        int panelW = 244;
-        int rowH = 14;
-        int panelH = 30 + LABELS.length * rowH + 16;
-        int x = (scrW - panelW) / 2;
+        int panelH = 30 + LABELS.length * ROW_H + 16;
+        int x = (scrW - PANEL_W) / 2;
         int y = (scrH - panelH) / 2;
 
         // 背板、边框、顶部强调线
-        g.fill(x - 1, y - 1, x + panelW + 1, y + panelH + 1, 0xCC000000);
-        g.fill(x, y, x + panelW, y + panelH, 0xF00D0F14);
-        g.fill(x, y, x + panelW, y + 2, 0xFF35D06A);
-        g.fill(x, y + panelH - 1, x + panelW, y + panelH, 0x33000000);
+        g.fill(x - 1, y - 1, x + PANEL_W + 1, y + panelH + 1, 0xCC000000);
+        g.fill(x, y, x + PANEL_W, y + panelH, 0xF00D0F14);
+        g.fill(x, y, x + PANEL_W, y + 2, 0xFF35D06A);
+        g.fill(x, y + panelH - 1, x + PANEL_W, y + panelH, 0x33000000);
 
         Component title = Component.literal("准星血条 · 设置");
         g.text(font, title, (scrW - font.width(title)) / 2, y + 9, 0xFFFFFFFF, true);
 
         ChbConfig cfg = ChbConfig.get();
         for (int i = 0; i < LABELS.length; i++) {
-            int ry = y + 26 + i * rowH;
+            int ry = y + 26 + i * ROW_H;
             boolean selected = i == index;
             if (selected) {
-                g.fill(x + 4, ry - 3, x + panelW - 4, ry + rowH - 4, 0x2EFFFFFF);
-                g.fill(x + 4, ry - 3, x + 6, ry + rowH - 4, 0xFF35D06A);
+                g.fill(x + 4, ry - 3, x + PANEL_W - 4, ry + ROW_H - 3, 0x2EFFFFFF);
+                g.fill(x + 4, ry - 3, x + 6, ry + ROW_H - 3, 0xFF35D06A);
             }
-            int labelColor = selected ? 0xFFFFFFFF : 0xFFB4BCCB;
-            g.text(font, Component.literal(LABELS[i]), x + 12, ry, labelColor, true);
+            int color = selected ? 0xFFFFFFFF : 0xFFB4BCCB;
+            g.text(font, Component.literal(LABELS[i]), x + 12, ry, color, true);
 
             String value = valueOf(cfg, i);
-            int valueColor = colorOf(cfg, i, selected);
-            g.text(font, Component.literal(value), x + panelW - 12 - font.width(value), ry, valueColor, true);
+            g.text(font, Component.literal(value), x + PANEL_W - 12 - font.width(value), ry,
+                    colorOf(cfg, i, selected), true);
         }
 
         String hint = "↑↓ 选择   ←→/Enter 切换   R 恢复默认   右Shift 关闭";
         g.text(font, Component.literal(hint), (scrW - font.width(hint)) / 2, y + panelH - 12, 0xFF7B8496, false);
     }
 
-    private static String valueOf(ChbConfig cfg, int i) {
+    private static boolean isBoolRow(int i) {
+        return i <= ROW_ALL || i == 12 || i == 13;
+    }
+
+    private static boolean boolValue(ChbConfig cfg, int i) {
         return switch (i) {
-            case 0 -> onOff(cfg.enabled);
-            case 1 -> onOff(cfg.showBar);
-            case 2 -> onOff(cfg.showName);
-            case 3 -> onOff(cfg.showValue);
-            case 4 -> onOff(cfg.showAbsorption);
-            case 5 -> onOff(cfg.showNonLiving);
-            case 6 -> (int) cfg.maxDistance + " 格";
-            case 7 -> cfg.barWidth + " px";
-            case 8 -> cfg.barHeight + " px";
-            case 9 -> (cfg.offsetY > 0 ? "+" : "") + cfg.offsetY + " px";
-            case 10 -> onOff(cfg.smooth);
-            case 11 -> onOff(cfg.damageGhost);
+            case 0 -> cfg.enabled;
+            case 1 -> cfg.showBar;
+            case 2 -> cfg.showName;
+            case 3 -> cfg.showValue;
+            case 4 -> cfg.showAbsorption;
+            case ROW_LIVING -> cfg.showLiving;
+            case ROW_NON_LIVING -> cfg.showNonLiving;
+            case ROW_ALL -> cfg.showLiving && cfg.showNonLiving;
+            case 12 -> cfg.smooth;
+            default -> cfg.damageGhost;
+        };
+    }
+
+    private static String valueOf(ChbConfig cfg, int i) {
+        if (isBoolRow(i)) {
+            return boolValue(cfg, i) ? "开" : "关";
+        }
+        return switch (i) {
+            case 8 -> (int) cfg.maxDistance + " 格";
+            case 9 -> cfg.barWidth + " px";
+            case 10 -> cfg.barHeight + " px";
+            case 11 -> (cfg.offsetY > 0 ? "+" : "") + cfg.offsetY + " px";
             case ROW_RESET -> "按 Enter";
             default -> "";
         };
     }
 
     private static int colorOf(ChbConfig cfg, int i, boolean selected) {
+        int color;
         if (i == ROW_RESET) {
-            return selected ? 0xFFFFB4A0 : 0x80FFB4A0;
+            color = 0xFFFFB4A0;
+        } else if (isBoolRow(i)) {
+            color = boolValue(cfg, i) ? 0xFF63E08F : 0xFFE06A62;
+        } else {
+            color = 0xFFFFD98A;
         }
-        if (i <= 5 || i == 10 || i == 11) {
-            boolean on = switch (i) {
-                case 0 -> cfg.enabled;
-                case 1 -> cfg.showBar;
-                case 2 -> cfg.showName;
-                case 3 -> cfg.showValue;
-                case 4 -> cfg.showAbsorption;
-                case 5 -> cfg.showNonLiving;
-                case 10 -> cfg.smooth;
-                default -> cfg.damageGhost;
-            };
-            int color = on ? 0xFF63E08F : 0xFFE06A62;
-            return selected ? color : (color & 0x80FFFFFF);
-        }
-        int color = 0xFFFFD98A;
         return selected ? color : (color & 0x80FFFFFF);
-    }
-
-    private static String onOff(boolean value) {
-        return value ? "开" : "关";
     }
 
     private static int nearestIndex(int[] values, int current) {
@@ -181,8 +207,7 @@ public final class SettingsPanel {
 
     private static int cycleInt(int[] values, int current, int dir) {
         int i = nearestIndex(values, current);
-        int next = (i + dir + values.length) % values.length;
-        return values[next];
+        return values[(i + dir + values.length) % values.length];
     }
 
     private static double cycleDouble(double[] values, double current, int dir) {
@@ -195,7 +220,6 @@ public final class SettingsPanel {
                 best = i;
             }
         }
-        int next = (best + dir + values.length) % values.length;
-        return values[next];
+        return values[(best + dir + values.length) % values.length];
     }
 }

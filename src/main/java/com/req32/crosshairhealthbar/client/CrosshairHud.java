@@ -45,7 +45,7 @@ public final class CrosshairHud {
         if (info == null) {
             return;
         }
-        if (!info.living() && !cfg.showNonLiving) {
+        if (info.living() ? !cfg.showLiving : !cfg.showNonLiving) {
             return;
         }
         if (mc.player.distanceTo(target) > cfg.maxDistance) {

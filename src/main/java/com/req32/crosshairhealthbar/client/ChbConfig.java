@@ -33,7 +33,9 @@ public final class ChbConfig {
     public boolean showValue = true;
     /** 有吸收护盾时画金色细条 */
     public boolean showAbsorption = true;
-    /** 对非生物实体（矿车等）也显示 */
+    /** 显示生物（LivingEntity） */
+    public boolean showLiving = true;
+    /** 显示非生物实体（矿车等） */
     public boolean showNonLiving = true;
 
     /** 超过这个距离（格）不显示 */
@@ -91,6 +93,7 @@ public final class ChbConfig {
             cfg.showName = getBool(obj, "showName", cfg.showName);
             cfg.showValue = getBool(obj, "showValue", cfg.showValue);
             cfg.showAbsorption = getBool(obj, "showAbsorption", cfg.showAbsorption);
+            cfg.showLiving = getBool(obj, "showLiving", cfg.showLiving);
             cfg.showNonLiving = getBool(obj, "showNonLiving", cfg.showNonLiving);
             cfg.smooth = getBool(obj, "smooth", cfg.smooth);
             cfg.damageGhost = getBool(obj, "damageGhost", cfg.damageGhost);

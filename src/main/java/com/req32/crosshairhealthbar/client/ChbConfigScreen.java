@@ -14,9 +14,9 @@ import net.minecraft.network.chat.Component;
  */
 public class ChbConfigScreen extends Screen {
 
-    /** 网格：3 列 */
+    /** 网格：3 列。按钮宽度按窗口自适应，小窗口/高 GUI 缩放时不会超出屏幕 */
     private static final int COLS = 3;
-    private static final int BTN_W = 168;
+    private static final int BTN_W_MAX = 168;
     private static final int BTN_H = 20;
     private static final int GAP = 8;
 
@@ -43,7 +43,9 @@ public class ChbConfigScreen extends Screen {
 
     @Override
     protected void init() {
-        int gridW = COLS * BTN_W + (COLS - 1) * GAP;
+        int usable = Math.max(COLS * 60 + (COLS - 1) * GAP, this.width - 40);
+        int btnW = Math.min(BTN_W_MAX, (usable - (COLS - 1) * GAP) / COLS);
+        int gridW = COLS * btnW + (COLS - 1) * GAP;
         int left = (this.width - gridW) / 2;
         int top = 50;
 
@@ -51,16 +53,16 @@ public class ChbConfigScreen extends Screen {
             final int index = i;
             int col = i % COLS;
             int row = i / COLS;
-            int x = left + col * (BTN_W + GAP);
+            int x = left + col * (btnW + GAP);
             int y = top + row * (BTN_H + GAP);
             cells[i] = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
                 clickCell(index);
                 refreshLabels();
-            }).bounds(x, y, BTN_W, BTN_H).build());
+            }).bounds(x, y, btnW, BTN_H).build());
         }
 
         int rows = (CELL_NAMES.length + COLS - 1) / COLS;
-        int bottomY = top + rows * (BTN_H + GAP) + 14;
+        int bottomY = Math.min(this.height - BTN_H - 26, top + rows * (BTN_H + GAP) + 14);
         int halfW = (gridW - GAP) / 2;
 
         resetButton = this.addRenderableWidget(Button.builder(Component.literal("恢复默认"),

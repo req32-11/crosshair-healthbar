@@ -12,9 +12,12 @@ import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 准星血条主逻辑：
- * 目标是 Minecraft#crosshairPickEntity（原版射线检测结果）——
- * 瞄方块时它是 null，所以方块天然不会显示血条。
+ * 准星血条主逻辑。
+ *
+ * 目标取 Minecraft#crosshairPickEntity（原版射线检测结果）——瞄方块时它是 null，
+ * 所以“方块不出血条”是天然成立的，不需要额外过滤。
+ *
+ * 设置界面由 {@link ChbKeybinds#OPEN_SETTINGS} 打开，改键在 选项 → 控制 → 按键绑定。
  */
 @EventBusSubscriber(modid = CrosshairHealthbar.MODID, value = Dist.CLIENT)
 public final class CrosshairHud {
@@ -28,13 +31,6 @@ public final class CrosshairHud {
         if (mc.player == null || mc.level == null) {
             return;
         }
-        GuiGraphicsExtractor g = event.getGuiGraphics();
-
-        // 设置面板独立于总开关：把血条关了也能回来改
-        if (SettingsPanel.isOpen()) {
-            SettingsPanel.render(g, mc);
-        }
-
         ChbConfig cfg = ChbConfig.get();
         if (!cfg.enabled || mc.screen != null) {
             return;
@@ -51,6 +47,8 @@ public final class CrosshairHud {
         if (mc.player.distanceTo(target) > cfg.maxDistance) {
             return;
         }
+
+        GuiGraphicsExtractor g = event.getGuiGraphics();
         HudRenderer.render(g, mc, target, info);
     }
 
@@ -60,23 +58,13 @@ public final class CrosshairHud {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) {
+        if (mc.player == null || mc.screen != null) {
             return;
         }
-
-        int key = event.getKey();
-
-        // 右 Shift：开关设置面板（开着输入框时不抢键）
-        if (key == GLFW.GLFW_KEY_RIGHT_SHIFT) {
-            if (SettingsPanel.isOpen() || mc.screen == null) {
-                SettingsPanel.toggle();
-                HudRenderer.invalidate();
-            }
+        // matches() 用的是当前绑定键，玩家改键后自动跟随
+        if (!ChbKeybinds.OPEN_SETTINGS.matches(event.getKeyEvent())) {
             return;
         }
-
-        if (SettingsPanel.isOpen() && mc.screen == null) {
-            SettingsPanel.handleKey(key);
-        }
+        mc.setScreen(new ChbConfigScreen());
     }
 }

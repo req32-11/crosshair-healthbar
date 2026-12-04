@@ -1,0 +1,183 @@
+package com.req32.crosshairhealthbar.client;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/**
+ * 设置界面：九宫格式的按钮网格。
+ *
+ * 每个格子就是一个设置项，点一下切换（数值项则是循环到下一档）。
+ * 因为用的是原版 Button + Screen，所以按钮高亮、点击音效、Tab 焦点都是原版手感，
+ * 也能被其他“配置界面”类模组正常识别成一个普通 Screen。
+ */
+public class ChbConfigScreen extends Screen {
+
+    /** 网格：3 列 */
+    private static final int COLS = 3;
+    private static final int BTN_W = 168;
+    private static final int BTN_H = 20;
+    private static final int GAP = 8;
+
+    private static final double[] DISTANCES = {8.0D, 16.0D, 24.0D, 32.0D, 48.0D, 64.0D, 96.0D};
+    private static final int[] WIDTHS = {80, 90, 100, 110, 120, 140, 160};
+    private static final int[] HEIGHTS = {4, 5, 6, 7, 8, 10};
+    private static final int[] OFFSETS = {-80, -70, -60, -55, -50, -45, -40, -35, -30, -24, -18, -10};
+
+    private static final String[] CELL_NAMES = {
+            "总开关", "血条", "名称", "数值", "吸收护盾",
+            "生物", "非生物实体", "全部实体（生物+实体）", "平滑动画", "受伤残影",
+            "最大距离", "血条宽度", "血条高度", "竖直偏移"
+    };
+
+    private static final int CELL_ALL = 7;
+
+    private final Button[] cells = new Button[CELL_NAMES.length];
+    private Button resetButton;
+    private Button doneButton;
+
+    public ChbConfigScreen() {
+        super(Component.literal("准星血条 · 设置"));
+    }
+
+    @Override
+    protected void init() {
+        int gridW = COLS * BTN_W + (COLS - 1) * GAP;
+        int left = (this.width - gridW) / 2;
+        int top = 50;
+
+        for (int i = 0; i < CELL_NAMES.length; i++) {
+            final int index = i;
+            int col = i % COLS;
+            int row = i / COLS;
+            int x = left + col * (BTN_W + GAP);
+            int y = top + row * (BTN_H + GAP);
+            cells[i] = this.addRenderableWidget(Button.builder(Component.empty(), b -> {
+                clickCell(index);
+                refreshLabels();
+            }).bounds(x, y, BTN_W, BTN_H).build());
+        }
+
+        int rows = (CELL_NAMES.length + COLS - 1) / COLS;
+        int bottomY = top + rows * (BTN_H + GAP) + 14;
+        int halfW = (gridW - GAP) / 2;
+
+        resetButton = this.addRenderableWidget(Button.builder(Component.literal("恢复默认"),
+                b -> {
+                    ChbConfig.reset();
+                    refreshLabels();
+                }).bounds(left, bottomY, halfW, BTN_H).build());
+
+        doneButton = this.addRenderableWidget(Button.builder(Component.literal("完成"),
+                b -> this.onClose()).bounds(left + halfW + GAP, bottomY, halfW, BTN_H).build());
+
+        refreshLabels();
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+        // 先让原版画背景与所有按钮，再补标题和提示
+        super.extractRenderState(g, mouseX, mouseY, partialTick);
+        g.text(this.font, this.title, (this.width - this.font.width(this.title)) / 2, 22, 0xFFFFFFFF, true);
+        String hint = "点按钮切换；快捷键可在 选项 → 控制 → 按键绑定 中修改";
+        g.text(this.font, Component.literal(hint), (this.width - this.font.width(hint)) / 2,
+                this.height - 20, 0xFF9AA3B2, false);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void onClose() {
+        HudRenderer.invalidate();
+        super.onClose();
+    }
+
+    private void refreshLabels() {
+        ChbConfig cfg = ChbConfig.get();
+        for (int i = 0; i < cells.length; i++) {
+            if (cells[i] != null) {
+                cells[i].setMessage(Component.literal(cellLabel(cfg, i)));
+            }
+        }
+    }
+
+    private static String cellLabel(ChbConfig cfg, int i) {
+        return switch (i) {
+            case 0 -> "总开关：" + onOff(cfg.enabled);
+            case 1 -> "血条：" + onOff(cfg.showBar);
+            case 2 -> "名称：" + onOff(cfg.showName);
+            case 3 -> "数值：" + onOff(cfg.showValue);
+            case 4 -> "吸收护盾：" + onOff(cfg.showAbsorption);
+            case 5 -> "生物：" + onOff(cfg.showLiving);
+            case 6 -> "非生物实体：" + onOff(cfg.showNonLiving);
+            case CELL_ALL -> "全部实体（生物+实体）：" + onOff(cfg.showLiving && cfg.showNonLiving);
+            case 8 -> "平滑动画：" + onOff(cfg.smooth);
+            case 9 -> "受伤残影：" + onOff(cfg.damageGhost);
+            case 10 -> "最大距离：" + (int) cfg.maxDistance + " 格";
+            case 11 -> "血条宽度：" + cfg.barWidth + " px";
+            case 12 -> "血条高度：" + cfg.barHeight + " px";
+            default -> "竖直偏移：" + (cfg.offsetY > 0 ? "+" : "") + cfg.offsetY + " px";
+        };
+    }
+
+    private static void clickCell(int i) {
+        ChbConfig cfg = ChbConfig.get();
+        switch (i) {
+            case 0 -> cfg.enabled = !cfg.enabled;
+            case 1 -> cfg.showBar = !cfg.showBar;
+            case 2 -> cfg.showName = !cfg.showName;
+            case 3 -> cfg.showValue = !cfg.showValue;
+            case 4 -> cfg.showAbsorption = !cfg.showAbsorption;
+            case 5 -> cfg.showLiving = !cfg.showLiving;
+            case 6 -> cfg.showNonLiving = !cfg.showNonLiving;
+            case CELL_ALL -> {
+                // 一键勾选：没全开就全开，已经全开就全关
+                boolean all = cfg.showLiving && cfg.showNonLiving;
+                cfg.showLiving = !all;
+                cfg.showNonLiving = !all;
+            }
+            case 8 -> cfg.smooth = !cfg.smooth;
+            case 9 -> cfg.damageGhost = !cfg.damageGhost;
+            case 10 -> cfg.maxDistance = nextDouble(DISTANCES, cfg.maxDistance);
+            case 11 -> cfg.barWidth = nextInt(WIDTHS, cfg.barWidth);
+            case 12 -> cfg.barHeight = nextInt(HEIGHTS, cfg.barHeight);
+            default -> cfg.offsetY = nextInt(OFFSETS, cfg.offsetY);
+        }
+        HudRenderer.invalidate();
+        cfg.save();
+    }
+
+    private static String onOff(boolean value) {
+        return value ? "开" : "关";
+    }
+
+    private static int nextInt(int[] values, int current) {
+        int best = 0;
+        long bestGap = Long.MAX_VALUE;
+        for (int i = 0; i < values.length; i++) {
+            long gap = Math.abs((long) values[i] - current);
+            if (gap < bestGap) {
+                bestGap = gap;
+                best = i;
+            }
+        }
+        return values[(best + 1) % values.length];
+    }
+
+    private static double nextDouble(double[] values, double current) {
+        int best = 0;
+        double bestGap = Double.MAX_VALUE;
+        for (int i = 0; i < values.length; i++) {
+            double gap = Math.abs(values[i] - current);
+            if (gap < bestGap) {
+                bestGap = gap;
+                best = i;
+            }
+        }
+        return values[(best + 1) % values.length];
+    }
+}

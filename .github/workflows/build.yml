@@ -42,8 +42,22 @@ jobs:
             javap -p -classpath "$JAR" 'net.minecraft.client.KeyMapping$Category' 2>&1 | head -40
             echo '=== Screen ==='
             javap -p -classpath "$JAR" net.minecraft.client.gui.screens.Screen 2>&1 | head -90
-            echo '=== Button ==='
-            javap -p -classpath "$JAR" net.minecraft.client.gui.components.Button 2>&1 | head -50
+            echo '=== Button$Builder ==='
+            javap -p -classpath "$JAR" 'net.minecraft.client.gui.components.Button$Builder' 2>&1 | head -40
+            echo '=== AbstractButton ==='
+            javap -p -classpath "$JAR" net.minecraft.client.gui.components.AbstractButton 2>&1 | head -30
+          fi
+          echo '=== neoform artifacts ==='
+          ls -1 "$HOME/.gradle/caches/neoformruntime/artifacts/" 2>/dev/null | head -20
+          W=""
+          for f in $(find "$HOME/.gradle" -name '*.jar' 2>/dev/null); do
+            if unzip -l "$f" 2>/dev/null | grep -q 'net/minecraft/world/entity/vehicle/AbstractMinecart.class'; then W="$f"; echo "WORLD_JAR=$f"; break; fi
+          done
+          if [ -n "$W" ]; then
+            echo '=== minecart entity classes ==='
+            unzip -l "$W" | grep -i 'entity/vehicle' | awk '{print $4}' | head -40
+            echo '=== AbstractMinecart ==='
+            javap -p -classpath "$W" net.minecraft.world.entity.vehicle.AbstractMinecart 2>&1 | head -70
           fi
 
       - name: Collect jars

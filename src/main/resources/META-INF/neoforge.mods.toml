@@ -4,7 +4,7 @@ license = "MIT"
 
 [[mods]]
 modId = "crosshair_healthbar"
-version = "3.4.0"
+version = "3.5.0"
 displayName = "Crosshair Healthbar"
 authors = "req32-11"
 description = '''

@@ -83,6 +83,8 @@ public final class ChbConfig {
         ChbConfig cfg = new ChbConfig();
         Path path = filePath();
         if (!Files.isRegularFile(path)) {
+            // 首次启动：把默认配置落地成一份文件，方便玩家直接看/手改
+            cfg.save();
             return cfg;
         }
         try {

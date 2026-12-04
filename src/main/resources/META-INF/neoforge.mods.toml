@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "crosshair_healthbar"
+version = "1.0.0"
+displayName = "Crosshair Healthbar"
+authors = "req32-11"
+description = '''
+Shows a health bar for the living entity under your crosshair.
+Blocks never show a bar; only real living entities (mobs, villagers, animals, bosses) do.
+'''
+
+[[dependencies.crosshair_healthbar]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.1.2.0,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.crosshair_healthbar]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.1.2,)"
+ordering = "NONE"
+side = "BOTH"

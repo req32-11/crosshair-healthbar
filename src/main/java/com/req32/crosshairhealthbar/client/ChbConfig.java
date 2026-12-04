@@ -35,12 +35,12 @@ public final class ChbConfig {
     public boolean showAbsorption = true;
     /** 显示生物（LivingEntity） */
     public boolean showLiving = true;
-    /** 显示非生物实体（矿车等） */
-    public boolean showNonLiving = true;
-    /** 准星指向玩家时，是否显示该玩家的血条 */
-    public boolean showPlayerBar = true;
-    /** 准星指向玩家时，是否显示该玩家的护甲值 */
-    public boolean showPlayerArmor = true;
+    /** 显示非生物实体（矿车等）—— 默认关，玩家需要时自己开 */
+    public boolean showNonLiving = false;
+    /** 准星指向玩家时，是否显示该玩家的血条 —— 默认关 */
+    public boolean showPlayerBar = false;
+    /** 准星指向玩家时，是否显示该玩家的护甲值 —— 默认关 */
+    public boolean showPlayerArmor = false;
 
     /** 超过这个距离（格）不显示 */
     public double maxDistance = 32.0D;

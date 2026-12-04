@@ -39,8 +39,10 @@ public class ChbConfigScreen extends Screen {
     private Button resetButton;
     private Button saveButton;
     private Button doneButton;
-    /** 上次点“保存”的时间，用来在底部显示几秒“已保存”提示 */
+    /** 上次点“保存/重置”的时间，用来在底部显示几秒反馈 */
     private long savedAt = 0L;
+    /** 上一次操作的反馈文字（保存 / 重置） */
+    private String statusText = "";
 
     public ChbConfigScreen() {
         super(Component.literal("准星血条 · 设置"));
@@ -72,16 +74,19 @@ public class ChbConfigScreen extends Screen {
         int bottomY = Math.min(this.height - BTN_H - 26, top + rows * (btnH + GAP) + 10);
         int thirdW = (gridW - GAP * 2) / 3;
 
-        resetButton = this.addRenderableWidget(Button.builder(Component.literal("恢复默认"),
+        resetButton = this.addRenderableWidget(Button.builder(Component.literal("重置"),
                 b -> {
+                    // 重置 = 用内置默认值生成一份新配置，并直接覆盖硬盘上的配置文件
                     ChbConfig.reset();
                     refreshLabels();
+                    statusText = "✔ 已重置为默认配置（生物开 / 实体关 / 玩家关）";
                     savedAt = System.currentTimeMillis();
                 }).bounds(left, bottomY, thirdW, BTN_H).build());
 
         saveButton = this.addRenderableWidget(Button.builder(Component.literal("保存"),
                 b -> {
                     ChbConfig.get().save();
+                    statusText = "✔ 配置已保存，重开游戏也不会丢";
                     savedAt = System.currentTimeMillis();
                 }).bounds(left + thirdW + GAP, bottomY, thirdW, BTN_H).build());
 
@@ -101,9 +106,8 @@ public class ChbConfigScreen extends Screen {
                 this.height - 20, 0xFF9AA3B2, false);
 
         // 保存成功后在底部上方闪两秒绿字，明确告诉你“记忆已经写进硬盘了”
-        if (System.currentTimeMillis() - savedAt < 2000L) {
-            String ok = "✔ 配置已保存，重开游戏也不会丢";
-            g.text(this.font, Component.literal(ok), (this.width - this.font.width(ok)) / 2,
+        if (!statusText.isEmpty() && System.currentTimeMillis() - savedAt < 2500L) {
+            g.text(this.font, Component.literal(statusText), (this.width - this.font.width(statusText)) / 2,
                     this.height - 34, 0xFF7FE3A8, true);
         }
     }
